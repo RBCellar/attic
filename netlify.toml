@@ -1,0 +1,7 @@
+[build]
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/checklist"
+  to = "/.netlify/functions/checklist"
+  status = 200

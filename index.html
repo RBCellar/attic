@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attic Daily Checklist</title>
+<style>
+  :root {
+    --paper: #faf7f1;
+    --card: #ffffff;
+    --ink: #1e1b16;
+    --ink-soft: #6b6257;
+    --hairline: #e5ded2;
+    --accent: #7a3327;
+    --accent-soft: #f3e6e2;
+    --found: #3d6b4f;
+    --found-soft: #e9f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #171512;
+      --card: #221f1a;
+      --ink: #ece7de;
+      --ink-soft: #a89e8f;
+      --hairline: #38332b;
+      --accent: #d98a7a;
+      --accent-soft: #33241f;
+      --found: #8fc4a4;
+      --found-soft: #1f2b24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 64px; }
+  header { padding: 8px 0 4px; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px; font-weight: 700; margin: 0 0 2px;
+  }
+  .dateline { color: var(--ink-soft); font-size: 14px; }
+  .banner {
+    margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--ink);
+    font-size: 13px; border: 1px solid var(--hairline);
+  }
+  .counter-row {
+    display: flex; align-items: baseline; gap: 10px;
+    margin: 18px 0 12px;
+  }
+  .counter-big { font-size: 40px; font-weight: 700; font-family: Georgia, serif; }
+  .counter-label { color: var(--ink-soft); font-size: 14px; }
+  .sync-note { margin-left: auto; font-size: 12px; color: var(--ink-soft); opacity: 0; transition: opacity .4s; }
+  .sync-note.show { opacity: 1; }
+  .add-card {
+    background: var(--card); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 12px; margin-bottom: 18px;
+  }
+  .add-card label { display: block; font-size: 13px; color: var(--ink-soft); margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 72px; resize: vertical;
+    border: 1px solid var(--hairline); border-radius: 8px;
+    background: var(--paper); color: var(--ink);
+    font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace;
+    padding: 8px 10px;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row-btns { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px;
+    border: 1px solid var(--hairline); background: var(--card); color: var(--ink);
+    padding: 10px 16px; min-height: 44px;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:active { transform: scale(.98); }
+  button.ghost { border-color: transparent; color: var(--ink-soft); }
+  .name-input {
+    width: 130px; border: 1px solid var(--hairline); border-radius: 8px;
+    background: var(--paper); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 14px;
+  }
+  .group-title {
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 18px 0 6px;
+  }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  li.item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--hairline);
+    border-radius: 10px; padding: 4px 6px; margin-bottom: 6px; min-height: 52px;
+  }
+  li.item.found { background: var(--found-soft); border-color: transparent; }
+  .check {
+    width: 30px; height: 30px; flex: none; border-radius: 8px;
+    border: 2px solid var(--ink-soft); background: transparent; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; color: transparent;
+  }
+  li.item.found .check { background: var(--found); border-color: var(--found); color: #fff; }
+  .item-num {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 17px; font-weight: 600; flex: 1; word-break: break-all;
+  }
+  li.item.found .item-num { text-decoration: line-through; color: var(--ink-soft); }
+  .item-meta { font-size: 12px; color: var(--ink-soft); text-align: right; flex: none; max-width: 110px; }
+  .remove {
+    border: none; background: transparent; color: var(--ink-soft);
+    font-size: 18px; padding: 8px 10px; min-height: 40px; min-width: 40px;
+  }
+  .empty { color: var(--ink-soft); font-size: 14px; padding: 14px 4px; font-style: italic; }
+  .footer-bar {
+    display: flex; gap: 8px; margin-top: 26px; align-items: center; flex-wrap: wrap;
+  }
+  details.archive { margin-top: 22px; }
+  details.archive summary {
+    cursor: pointer; color: var(--ink-soft); font-size: 14px; padding: 8px 0;
+  }
+  .arch-day {
+    background: var(--card); border: 1px solid var(--hairline); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 6px; font-size: 14px;
+  }
+  .arch-day b { font-family: Georgia, serif; }
+  .arch-nums { color: var(--ink-soft); font-size: 13px; margin-top: 4px; word-break: break-all; }
+  footer { margin-top: 30px; font-size: 12px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Today's picks</h1>
+    <div class="dateline" id="dateline"></div>
+  </header>
+
+  <div class="banner" id="modeBanner" hidden></div>
+
+  <div class="counter-row">
+    <span class="counter-big" id="foundCount">0</span>
+    <span class="counter-label" id="counterLabel">of 0 found</span>
+    <span class="sync-note" id="syncNote">updated</span>
+  </div>
+
+  <div class="add-card">
+    <label for="addBox">Morning: paste or type item numbers, one per line (commas and spaces work too)</label>
+    <textarea id="addBox" placeholder="1353157&#10;1353160&#10;1353172"></textarea>
+    <div class="row-btns">
+      <button class="primary" id="addBtn">Add to list</button>
+      <input class="name-input" id="nameBox" placeholder="Your name" aria-label="Your name">
+    </div>
+  </div>
+
+  <div class="group-title" id="todoTitle">To find</div>
+  <ul class="list" id="todoList"></ul>
+
+  <div class="group-title" id="doneTitle" hidden>Found</div>
+  <ul class="list" id="doneList"></ul>
+
+  <div class="footer-bar">
+    <button id="newDayBtn">Start a new day</button>
+    <button class="ghost" id="hideFoundBtn">Hide found</button>
+  </div>
+
+  <details class="archive" id="archiveBox" hidden>
+    <summary>Past days</summary>
+    <div id="archiveList" style="margin-top:8px"></div>
+  </details>
+
+  <footer>Shared list: everyone who opens this page sees and checks off the same items.</footer>
+</div>
+
+<script>
+(function () {
+  var API_ENDPOINTS = ['/api/checklist', '/.netlify/functions/checklist'];
+  var apiIndex = 0;
+  var LOCAL_KEY = 'attic-daily-local';
+  var NAME_KEY = 'attic-checklist-name';
+  var POLL_MS = 3000;
+
+  var state = null;
+  var archive = [];
+  var lastRaw = null;
+  var localMode = false;
+  var hideFound = false;
+  var els = {};
+
+  ['dateline','modeBanner','foundCount','counterLabel','syncNote','addBox','addBtn','nameBox',
+   'todoTitle','todoList','doneTitle','doneList','newDayBtn','hideFoundBtn','archiveBox','archiveList']
+    .forEach(function (id) { els[id] = document.getElementById(id); });
+
+  function isoDay(d) {
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function prettyDay(s) {
+    var parts = s.split('-');
+    var d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+  function prettyTime(ts) {
+    return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+  function fresh() { return { date: isoDay(new Date()), items: [] }; }
+  function snapshot() { return JSON.stringify({ state: state, archive: archive }); }
+
+  // ---- storage: the site's function holds the shared copy; localStorage is the fallback ----
+  // Tries each endpoint in turn and remembers the one that worked.
+  async function callApi(method, body) {
+    var lastErr = null;
+    for (var i = 0; i < API_ENDPOINTS.length; i++) {
+      var url = API_ENDPOINTS[(apiIndex + i) % API_ENDPOINTS.length];
+      try {
+        var opts = method === 'GET'
+          ? { cache: 'no-store' }
+          : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body };
+        var res = await fetch(url, opts);
+        if (res.ok) {
+          apiIndex = (apiIndex + i) % API_ENDPOINTS.length;
+          return method === 'GET' ? await res.json() : true;
+        }
+        lastErr = new Error('http ' + res.status);
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('api unreachable');
+  }
+  async function remoteLoad() {
+    var data = await callApi('GET');
+    if (!data || typeof data !== 'object') throw new Error('bad data');
+    return data;
+  }
+  async function remoteSave(raw) {
+    await callApi('POST', raw);
+  }
+  function localLoad() {
+    try {
+      var raw = localStorage.getItem(LOCAL_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function localSave(raw) {
+    try { localStorage.setItem(LOCAL_KEY, raw); } catch (e) {}
+  }
+
+  function setBanner(text) {
+    els.modeBanner.hidden = false;
+    els.modeBanner.textContent = text;
+  }
+
+  async function save() {
+    var raw = snapshot();
+    lastRaw = raw;
+    if (localMode) {
+      localSave(raw);
+    } else {
+      try {
+        await remoteSave(raw);
+      } catch (e) {
+        setBanner('Could not reach the server just now. Your change is kept on this device and will not appear for others until the connection returns.');
+        localSave(raw);
+      }
+    }
+    render();
+  }
+
+  async function poll() {
+    if (localMode) return;
+    var data;
+    try { data = await remoteLoad(); } catch (e) { return; }
+    if (!data) return;
+    var serverState = (data.state && data.state.date && Array.isArray(data.state.items)) ? data.state : fresh();
+    var serverArchive = Array.isArray(data.archive) ? data.archive : [];
+    var raw = JSON.stringify({ state: serverState, archive: serverArchive });
+    if (raw !== lastRaw) {
+      state = serverState;
+      archive = serverArchive;
+      lastRaw = raw;
+      render();
+      flashSync();
+    }
+  }
+  var syncTimer = null;
+  function flashSync() {
+    els.syncNote.classList.add('show');
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { els.syncNote.classList.remove('show'); }, 1600);
+  }
+
+  // ---- actions ----
+  function parseNums(text) {
+    return text.split(/[\s,;]+/).map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+  }
+  async function addItems() {
+    var nums = parseNums(els.addBox.value);
+    if (!nums.length) { els.addBox.focus(); return; }
+    var existing = {};
+    state.items.forEach(function (it) { existing[it.n.toLowerCase()] = true; });
+    nums.forEach(function (n) {
+      if (!existing[n.toLowerCase()]) {
+        state.items.push({ n: n, found: false, by: null, ts: null });
+        existing[n.toLowerCase()] = true;
+      }
+    });
+    els.addBox.value = '';
+    await save();
+  }
+  async function toggleItem(idx) {
+    var it = state.items[idx];
+    it.found = !it.found;
+    if (it.found) {
+      it.by = (els.nameBox.value || '').trim() || 'someone';
+      it.ts = Date.now();
+    } else {
+      it.by = null; it.ts = null;
+    }
+    await save();
+  }
+  async function removeItem(idx) {
+    state.items.splice(idx, 1);
+    await save();
+  }
+  async function newDay() {
+    var found = state.items.filter(function (i) { return i.found; }).length;
+    var msg = 'Clear today\u2019s list and start fresh?';
+    if (state.items.length) {
+      msg = 'Archive ' + state.items.length + ' item' + (state.items.length === 1 ? '' : 's') +
+        ' (' + found + ' found) and start a fresh list?';
+    }
+    if (!confirm(msg)) return;
+    if (state.items.length) {
+      archive.push({ date: state.date, total: state.items.length, found: found, items: state.items });
+      if (archive.length > 14) archive = archive.slice(-14);
+    }
+    state = fresh();
+    await save();
+  }
+
+  // ---- render ----
+  function render() {
+    var items = state.items;
+    var found = items.filter(function (i) { return i.found; }).length;
+    els.dateline.textContent = prettyDay(state.date);
+    els.foundCount.textContent = found;
+    els.counterLabel.textContent = 'of ' + items.length + ' found';
+
+    els.todoTitle.hidden = items.length === 0;
+    els.doneTitle.hidden = found === 0 || hideFound;
+
+    els.todoList.textContent = '';
+    els.doneList.textContent = '';
+
+    items.forEach(function (it, idx) {
+      var li = document.createElement('li');
+      li.className = 'item' + (it.found ? ' found' : '');
+
+      var check = document.createElement('button');
+      check.className = 'check';
+      check.setAttribute('aria-label', (it.found ? 'Uncheck ' : 'Check off ') + it.n);
+      check.textContent = '\u2713';
+      check.addEventListener('click', function () { toggleItem(idx); });
+      li.appendChild(check);
+
+      var num = document.createElement('span');
+      num.className = 'item-num';
+      num.textContent = it.n;
+      li.appendChild(num);
+
+      if (it.found && it.by) {
+        var meta = document.createElement('span');
+        meta.className = 'item-meta';
+        meta.textContent = it.by + ' \u00b7 ' + prettyTime(it.ts);
+        li.appendChild(meta);
+      }
+
+      var rm = document.createElement('button');
+      rm.className = 'remove';
+      rm.setAttribute('aria-label', 'Remove ' + it.n);
+      rm.textContent = '\u00d7';
+      rm.addEventListener('click', function () { removeItem(idx); });
+      li.appendChild(rm);
+
+      if (it.found && !hideFound) {
+        els.doneList.appendChild(li);
+      } else if (!it.found) {
+        els.todoList.appendChild(li);
+      }
+    });
+
+    if (items.length === 0) {
+      var empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.textContent = 'Nothing on the list yet. Add this morning\u2019s item numbers above.';
+      els.todoList.appendChild(empty);
+    }
+
+    renderArchive();
+  }
+
+  function renderArchive() {
+    els.archiveBox.hidden = archive.length === 0;
+    els.archiveList.textContent = '';
+    archive.slice().reverse().forEach(function (day) {
+      var div = document.createElement('div');
+      div.className = 'arch-day';
+      var head = document.createElement('b');
+      head.textContent = prettyDay(day.date) + ' \u2014 ' + day.found + ' of ' + day.total + ' found';
+      div.appendChild(head);
+      var nums = document.createElement('div');
+      nums.className = 'arch-nums';
+      nums.textContent = day.items.map(function (i) {
+        return i.n + (i.found ? '' : ' (not found)');
+      }).join(', ');
+      div.appendChild(nums);
+      els.archiveList.appendChild(div);
+    });
+  }
+
+  // ---- init ----
+  async function init() {
+    try { els.nameBox.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+    els.nameBox.addEventListener('input', function () {
+      try { localStorage.setItem(NAME_KEY, els.nameBox.value); } catch (e) {}
+    });
+
+    var loaded = null;
+    try { loaded = await remoteLoad(); } catch (e) { loaded = null; }
+
+    if (loaded) {
+      state = (loaded.state && loaded.state.date && Array.isArray(loaded.state.items)) ? loaded.state : fresh();
+      archive = Array.isArray(loaded.archive) ? loaded.archive : [];
+    } else {
+      localMode = true;
+      setBanner('Could not reach the shared list, so this page is saving on this device only. Open it at its website address to share with everyone.');
+      var local = localLoad();
+      state = (local && local.state && local.state.date && Array.isArray(local.state.items)) ? local.state : fresh();
+      archive = (local && Array.isArray(local.archive)) ? local.archive : [];
+    }
+    lastRaw = snapshot();
+
+    els.addBtn.addEventListener('click', addItems);
+    els.addBox.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') addItems();
+    });
+    els.newDayBtn.addEventListener('click', newDay);
+    els.hideFoundBtn.addEventListener('click', function () {
+      hideFound = !hideFound;
+      els.hideFoundBtn.textContent = hideFound ? 'Show found' : 'Hide found';
+      render();
+    });
+
+    render();
+    setInterval(poll, POLL_MS);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
