@@ -107,6 +107,16 @@
   }
   li.item.found .item-num { text-decoration: line-through; color: var(--ink-soft); }
   .item-meta { font-size: 12px; color: var(--ink-soft); text-align: right; flex: none; max-width: 110px; }
+  .area-chip {
+    flex: none; font-size: 13px; font-weight: 600;
+    background: var(--accent-soft); color: var(--ink);
+    border: 1px solid var(--hairline); border-radius: 6px;
+    padding: 5px 9px; min-height: 30px; min-width: 30px;
+  }
+  .area-chip.area-empty {
+    background: transparent; color: var(--ink-soft);
+    font-weight: 400; border-style: dashed; font-size: 12px;
+  }
   .remove {
     border: none; background: transparent; color: var(--ink-soft);
     font-size: 18px; padding: 8px 10px; min-height: 40px; min-width: 40px;
@@ -144,8 +154,8 @@
   </div>
 
   <div class="add-card">
-    <label for="addBox">Morning: paste or type item numbers, one per line (commas and spaces work too)</label>
-    <textarea id="addBox" placeholder="1353157&#10;1353160&#10;1353172"></textarea>
+    <label for="addBox">Morning: item numbers, one per line; add the area after a number (commas and spaces work too)</label>
+    <textarea id="addBox" placeholder="1353157 A3&#10;1353160&#10;1353172 B12"></textarea>
     <div class="row-btns">
       <button class="primary" id="addBtn">Add to list</button>
       <input class="name-input" id="nameBox" placeholder="Your name" aria-label="Your name">
@@ -288,22 +298,52 @@
   }
 
   // ---- actions ----
-  function parseNums(text) {
-    return text.split(/[\s,;]+/).map(function (s) { return s.trim(); })
-      .filter(function (s) { return s.length > 0; });
+  // Each line: item numbers are all-digit tokens; any token containing a
+  // letter is an area, attached to the nearest number on its line (before or
+  // after it). "1353157 A3", "A3 1353157" and bare "1353157" all work.
+  function parseEntries(text) {
+    var out = [];
+    text.split(/\n+/).forEach(function (line) {
+      var toks = line.split(/[\s,;]+/).filter(function (s) { return s.length > 0; });
+      var nums = [];
+      var pending = [];
+      toks.forEach(function (t) {
+        if (/^[0-9]+$/.test(t)) {
+          var entry = { n: t, area: pending.join(' ') };
+          pending = [];
+          nums.push(entry);
+          out.push(entry);
+        } else if (/[A-Za-z]/.test(t)) {
+          if (nums.length) {
+            var e = nums[nums.length - 1];
+            e.area = e.area ? e.area + ' ' + t : t;
+          } else {
+            pending.push(t);
+          }
+        }
+      });
+    });
+    return out;
   }
   async function addItems() {
-    var nums = parseNums(els.addBox.value);
-    if (!nums.length) { els.addBox.focus(); return; }
+    var entries = parseEntries(els.addBox.value);
+    if (!entries.length) { els.addBox.focus(); return; }
     var existing = {};
     state.items.forEach(function (it) { existing[it.n.toLowerCase()] = true; });
-    nums.forEach(function (n) {
-      if (!existing[n.toLowerCase()]) {
-        state.items.push({ n: n, found: false, by: null, ts: null });
-        existing[n.toLowerCase()] = true;
+    entries.forEach(function (en) {
+      if (!existing[en.n.toLowerCase()]) {
+        state.items.push({ n: en.n, area: en.area, found: false, by: null, ts: null });
+        existing[en.n.toLowerCase()] = true;
       }
     });
     els.addBox.value = '';
+    await save();
+  }
+  async function editArea(idx) {
+    var it = state.items[idx];
+    var val = prompt('Area for item ' + it.n + ' (leave empty to clear):', it.area || '');
+    if (val === null) return;
+    it.area = val.trim();
     await save();
   }
   async function toggleItem(idx) {
@@ -367,6 +407,13 @@
       num.textContent = it.n;
       li.appendChild(num);
 
+      var areaBtn = document.createElement('button');
+      areaBtn.className = 'area-chip' + (it.area ? '' : ' area-empty');
+      areaBtn.textContent = it.area || '+ area';
+      areaBtn.setAttribute('aria-label', 'Area for ' + it.n);
+      areaBtn.addEventListener('click', function () { editArea(idx); });
+      li.appendChild(areaBtn);
+
       if (it.found && it.by) {
         var meta = document.createElement('span');
         meta.className = 'item-meta';
@@ -410,7 +457,7 @@
       var nums = document.createElement('div');
       nums.className = 'arch-nums';
       nums.textContent = day.items.map(function (i) {
-        return i.n + (i.found ? '' : ' (not found)');
+        return i.n + (i.area ? ' [' + i.area + ']' : '') + (i.found ? '' : ' (not found)');
       }).join(', ');
       div.appendChild(nums);
       els.archiveList.appendChild(div);
